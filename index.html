@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài đặt Stream: khung nhạc và đồng hồ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f0e18;color:#eee;font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;padding:24px 16px}
+main{max-width:780px;margin:auto}
+h1{font-size:24px;margin-bottom:18px}
+h2{font-size:17px;margin-bottom:12px}
+section{background:#1a1929;border-radius:14px;padding:18px;margin-bottom:16px}
+a{color:#7dd3fc}
+ol{padding-left:20px;margin-bottom:10px;opacity:.85}
+label{display:inline-block;margin:0 16px 12px 0;vertical-align:bottom}
+input[type=password],input[type=number]{display:block;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #444262;background:#100f1c;color:#fff;font:inherit}
+input[type=number]{width:110px}
+input[type=password]{width:260px}
+input[type=color]{display:block;margin-top:4px;width:60px;height:36px}
+input[type=range]{display:block;width:170px}
+button{padding:9px 15px;border:0;border-radius:8px;background:#e11d48;color:#fff;font:inherit;font-weight:700;cursor:pointer;margin:0 8px 8px 0}
+button.alt{background:#34324f}
+.status{font-weight:600;margin:6px 0;color:#fbbf24}
+.ok{color:#4ade80}
+.tab{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:#100f1c;margin-bottom:8px;border:2px solid transparent}
+.tab.selected{border-color:#4ade80}
+.tab img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#2b2b3d;flex:none}
+.tab div{flex:1;min-width:0}
+.tab b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab small{opacity:.7}
+.tab button{margin:0}
+.preview{background:repeating-conic-gradient(#2a2940 0 25%,#222136 0 50%) 0 0/24px 24px;border-radius:10px;overflow:hidden;margin-bottom:12px;position:relative}
+.preview iframe{border:0;position:absolute;left:0;top:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎵 Cài đặt Stream</h1>
+
+  <section>
+    <h2>1. Tiện ích chọn tab YouTube</h2>
+    <div id="extStatus" class="status">Đang tìm tiện ích...</div>
+    <div id="install">
+      <ol>
+        <li><a href="extension.zip" download>Tải extension.zip</a> rồi giải nén vào một thư mục cố định</li>
+        <li>Mở <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), bật <b>Developer mode</b></li>
+        <li>Bấm <b>Load unpacked</b>, chọn thư mục <code>extension</code> vừa giải nén</li>
+        <li>Tải lại (F5) trang này và các tab YouTube</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Kết nối OBS</h2>
+    <ol><li>Trong OBS: Tools → WebSocket Server Settings → tích <b>Enable WebSocket server</b></li><li>Bấm <b>Show Connect Info</b>, sao chép mật khẩu rồi dán vào đây</li></ol>
+    <label>Mật khẩu WebSocket<input id="password" type="password" autocomplete="off"></label>
+    <label>Cổng<input id="port" type="number" value="4455"></label>
+    <button id="connect">Kết nối</button>
+    <div id="obsStatus" class="status">Chưa kết nối</div>
+  </section>
+
+  <section>
+    <h2>3. Chọn cửa sổ / tab YouTube phát nhạc</h2>
+    <div id="tabs">Cần cài tiện ích trước.</div>
+  </section>
+
+  <section>
+    <h2>4. Khung nhạc</h2>
+    <div class="preview" id="musicBox"><iframe id="musicPreview" width="720" height="220" title="Xem trước khung nhạc"></iframe></div>
+    <label>Màu thanh<input id="c" type="color" value="#ff4d6d"></label>
+    <label>Màu nền<input id="bg" type="color" value="#12121c"></label>
+    <label>Độ đậm nền<input id="a" type="range" min="0" max="100" value="92"></label>
+    <label>Bo góc<input id="r" type="range" min="0" max="40" value="22"></label>
+    <label><input id="btn" type="checkbox" checked> Hiện các nút</label><br>
+    <button id="addMusic">Đưa vào OBS / Cập nhật</button><button id="copyMusic" class="alt">Sao chép link</button>
+    <div id="musicStatus" class="status"></div>
+  </section>
+
+  <section>
+    <h2>5. Đồng hồ đếm ngược</h2>
+    <div class="preview" id="clockBox"><iframe id="clockPreview" width="800" height="300" title="Xem trước đồng hồ"></iframe></div>
+    <label>Phút<input id="min" type="number" min="0" value="5"></label>
+    <label>Giây<input id="sec" type="number" min="0" max="59" value="0"></label>
+    <label>Màu chữ<input id="color" type="color" value="#ffffff"></label><br>
+    <button id="addClock">Đưa vào OBS / Cập nhật</button><button id="copyClock" class="alt">Sao chép link</button><br>
+    <button class="alt" data-cmd="toggle">⏯ Tạm dừng / chạy</button><button class="alt" data-cmd="reset">↺ Đếm lại</button><button class="alt" data-cmd="plus">+1 phút</button><button class="alt" data-cmd="minus">−1 phút</button>
+    <div><small>Các nút điều khiển chỉ có tác dụng khi scene chứa đồng hồ đang hiển thị. Chuyển sang scene đó thì đồng hồ đếm lại từ đầu.</small></div>
+    <div id="clockStatus" class="status"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const say = (id, text, ok) => { $(id).textContent = text; $(id).classList.toggle("ok", !!ok); };
+
+// Nói chuyện với tiện ích
+const pending = new Map(); let seq = 0;
+function ask(message, timeout = 8000){
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("Chưa thấy tiện ích. Cài theo mục 1 rồi tải lại trang.")); }, timeout);
+    pending.set(id, r => { clearTimeout(timer); r.error ? reject(new Error(r.error)) : resolve(r); });
+    window.postMessage({ to:"ytobs-ext", id, message }, location.origin);
+  });
+}
+addEventListener("message", e => {
+  if (e.source !== window || e.data?.from !== "ytobs-ext") return;
+  pending.get(e.data.id)?.(e.data.response || {}); pending.delete(e.data.id);
+});
+
+// Lưu các cài đặt giao diện
+const FIELDS = ["c","bg","a","r","btn","min","sec","color"];
+for (const id of FIELDS) {
+  const el = $(id), box = el.type === "checkbox";
+  try { const old = localStorage.getItem("ytobs-" + id); if (old !== null) box ? el.checked = old === "1" : el.value = old; } catch(e){}
+  el.addEventListener("input", () => {
+    try { localStorage.setItem("ytobs-" + id, box ? (el.checked ? "1" : "0") : el.value); } catch(e){}
+    preview();
+  });
+}
+const musicQuery = () => ({ c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0" });
+const clockQuery = () => ({ min:$("min").value || "0", sec:$("sec").value || "0", color:$("color").value.slice(1) });
+const link = (page, query) => new URL(page + "?" + new URLSearchParams(query), location.href).href;
+function setFrame(id, url){
+  const frame = $(id);
+  if (frame.dataset.url === url) return;
+  frame.dataset.url = url;
+  frame.contentWindow.location.replace(url);
+}
+function preview(){
+  setFrame("musicPreview", link("overlay.html", { ...musicQuery(), demo:"1" }));
+  setFrame("clockPreview", link("countdown.html", clockQuery()));
+}
+function fit(){
+  for (const [box, frame] of [["musicBox","musicPreview"],["clockBox","clockPreview"]]) {
+    const f = $(frame), k = Math.min(1, $(box).clientWidth / f.width);
+    f.style.transform = `scale(${k})`; $(box).style.height = f.height * k + "px";
+  }
+}
+addEventListener("resize", fit);
+
+// Danh sách tab YouTube
+let lastList = "";
+function drawTabs(state){
+  const key = JSON.stringify([state.selected, state.tabs.map(t => [t.tabId, t.window, t.title, t.video?.id, t.video?.playing])]);
+  if (key === lastList) return;
+  lastList = key;
+  const box = $("tabs");
+  box.textContent = state.tabs.length ? "" : "Chưa có tab YouTube nào đang mở.";
+  for (const t of state.tabs) {
+    const row = document.createElement("div"), img = document.createElement("img"), info = document.createElement("div");
+    row.className = "tab" + (t.tabId === state.selected ? " selected" : "");
+    if (t.video) img.src = `https://i.ytimg.com/vi/${encodeURIComponent(t.video.id)}/mqdefault.jpg`;
+    img.alt = "";
+    const title = document.createElement("b"), note = document.createElement("small");
+    title.textContent = t.video?.title || t.title;
+    note.textContent = `Cửa sổ ${t.window} · ` + (t.video ? (t.video.playing ? "đang phát" : "đang dừng") : "chưa đọc được (mở một video, hoặc F5 tab này)");
+    info.append(title, note);
+    const show = document.createElement("button"), pick = document.createElement("button");
+    show.className = "alt"; show.textContent = "Xem";
+    show.onclick = () => ask({ type:"show", tabId:t.tabId }).catch(() => {});
+    pick.textContent = t.tabId === state.selected ? "✓ Đang dùng" : "Dùng tab này";
+    pick.onclick = () => ask({ type:"select", tabId:t.tabId }).then(refresh).catch(() => {});
+    row.append(img, info, show, pick);
+    box.append(row);
+  }
+}
+async function refresh(){
+  try {
+    const s = await ask({ type:"state" }, 2000);
+    say("extStatus", "✓ Đã cài tiện ích", true);
+    $("install").hidden = true;
+    say("obsStatus", s.obsStatus + (s.hasPassword && s.obsStatus !== "Đã kết nối" ? " (đã lưu mật khẩu)" : ""), s.obsStatus === "Đã kết nối");
+    if (document.activeElement !== $("port")) $("port").value = s.port;
+    drawTabs(s);
+  } catch (e) {
+    say("extStatus", "Chưa thấy tiện ích");
+    $("install").hidden = false;
+  }
+}
+
+$("connect").onclick = async () => {
+  say("obsStatus", "Đang kết nối...");
+  try { await ask({ type:"connect", password:$("password").value.trim(), port:$("port").value }); $("password").value = ""; say("obsStatus", "Đã kết nối", true); }
+  catch (e) { say("obsStatus", e.message); }
+};
+async function add(kind, query, status){
+  try { const r = await ask({ type:"addSource", kind, query }, 30000); say(status, `Đã đưa vào scene "${r.scene}".`, true); }
+  catch (e) { say(status, e.message); }
+}
+async function copy(url, status){
+  try { await navigator.clipboard.writeText(url); say(status, "Đã sao chép link.", true); }
+  catch (e) { say(status, url); }
+}
+$("addMusic").onclick = () => add("music", musicQuery(), "musicStatus");
+$("addClock").onclick = () => add("countdown", clockQuery(), "clockStatus");
+$("copyMusic").onclick = () => copy(link("overlay.html", musicQuery()), "musicStatus");
+$("copyClock").onclick = () => copy(link("countdown.html", clockQuery()), "clockStatus");
+for (const b of document.querySelectorAll("[data-cmd]")) b.onclick = async () => {
+  try { await ask({ type:"countdown", action:b.dataset.cmd }); say("clockStatus", "Đã gửi lệnh.", true); }
+  catch (e) { say("clockStatus", e.message); }
+};
+
+preview(); fit(); refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

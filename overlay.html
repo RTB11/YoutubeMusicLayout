@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Khung nhạc cho OBS</title>
+<style>
+:root{--accent:#ff4d6d;--bg:18,18,28;--alpha:.92;--radius:22px}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+#card{flex:none;width:700px;height:200px;display:flex;gap:20px;padding:20px;border-radius:var(--radius);background:rgba(var(--bg),var(--alpha))}
+#cover{width:284px;height:160px;border-radius:calc(var(--radius) * .6);background:#2b2b3d center/cover;display:flex;align-items:center;justify-content:center;font-size:56px;flex:none}
+#info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#title{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden}
+#title span{display:inline-block}
+#title.scroll span{animation:scroll 12s linear infinite alternate}
+@keyframes scroll{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--shift))}}
+#author{font-size:15px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{height:6px;border-radius:6px;background:rgba(255,255,255,.2)}
+#fill{height:100%;width:0;border-radius:6px;background:var(--accent)}
+#times{display:flex;justify-content:space-between;font-size:13px;opacity:.75;margin-top:7px;font-variant-numeric:tabular-nums}
+#buttons{display:flex;justify-content:center;align-items:center;gap:28px}
+#buttons svg{width:22px;height:22px;fill:currentColor}
+#play{width:42px;height:42px;border-radius:50%;background:#fff;color:#14141f;display:flex;align-items:center;justify-content:center;text-shadow:none}
+#pauseIcon,.playing #playIcon{display:none}
+.playing #pauseIcon{display:block}
+.nobuttons #buttons{display:none}
+.nobuttons #info{justify-content:center;gap:26px}
+</style>
+</head>
+<body>
+<div id="card">
+  <div id="cover">♪</div>
+  <div id="info">
+    <div><div id="title"><span>Chưa có nhạc</span></div><div id="author">Chọn tab YouTube trên trang cài đặt</div></div>
+    <div><div id="bar"><div id="fill"></div></div><div id="times"><span id="now">0:00</span><span id="dur">0:00</span></div></div>
+    <div id="buttons">
+      <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>
+      <div id="play">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </div>
+      <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l10 7-10 7z"/></svg>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search), root = document.documentElement.style;
+const hex = v => /^[0-9a-f]{6}$/i.test(v || "");
+const num = (k, d, max) => q.has(k) ? Math.min(max, Math.max(0, Number(q.get(k)) || 0)) : d;
+if (hex(q.get("c"))) root.setProperty("--accent", "#" + q.get("c"));
+if (hex(q.get("bg"))) root.setProperty("--bg", q.get("bg").match(/../g).map(x => parseInt(x, 16)).join(","));
+root.setProperty("--alpha", num("a", 92, 100) / 100);
+root.setProperty("--radius", num("r", 22, 40) + "px");
+document.body.classList.toggle("nobuttons", q.get("btn") === "0");
+
+let song = null, received = 0;
+const fmt = s => {
+  s = Math.floor(s || 0);
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,"0");
+  return h ? `${h}:${String(m).padStart(2,"0")}:${x}` : `${m}:${x}`;
+};
+function setTitle(text){
+  const box = $("title"), span = box.firstElementChild;
+  box.classList.remove("scroll");
+  span.textContent = text;
+  const extra = span.offsetWidth - box.clientWidth;
+  if (extra > 0) { box.style.setProperty("--shift", -extra + "px"); box.classList.add("scroll"); }
+}
+function show(d){
+  if (!song || song.id !== d.id || song.title !== d.title) {
+    $("cover").textContent = "";
+    $("cover").style.backgroundImage = `url("https://i.ytimg.com/vi/${encodeURIComponent(d.id)}/mqdefault.jpg")`;
+    setTitle(d.title);
+    $("author").textContent = d.author;
+  }
+  song = d; received = Date.now(); render();
+}
+function render(){
+  if (!song) return;
+  const age = (Date.now() - received) / 1000, playing = song.playing && age < 5;
+  const t = playing ? Math.min(song.time + age, song.duration || Infinity) : song.time;
+  document.body.classList.toggle("playing", playing);
+  $("now").textContent = fmt(t);
+  $("dur").textContent = song.duration ? fmt(song.duration) : "TRỰC TIẾP";
+  $("fill").style.width = (song.duration ? t / song.duration * 100 : 100) + "%";
+}
+function clearSong(){
+  song = null;
+  document.body.classList.remove("playing");
+  $("cover").style.backgroundImage = ""; $("cover").textContent = "♪";
+  setTitle("Chưa có nhạc"); $("author").textContent = "";
+  $("now").textContent = $("dur").textContent = "0:00"; $("fill").style.width = "0";
+}
+addEventListener("ytobsNowPlaying", e => e.detail.clear ? clearSong() : show(e.detail));
+setInterval(render, 250);
+if (q.get("demo") === "1") {
+  setTitle("Tên bài hát sẽ hiện ở đây"); $("author").textContent = "Tên kênh YouTube";
+  $("now").textContent = "1:24"; $("dur").textContent = "4:05"; $("fill").style.width = "34%";
+}
+</script>
+</body>
+</html>

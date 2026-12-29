@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đồng hồ đếm ngược</title>
+<style>
+*{margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+#time{font-size:min(22vw,70vh);font-weight:800;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 0 .08em rgba(0,0,0,.7)}
+</style>
+</head>
+<body>
+<div id="time"></div>
+<script>
+const q = new URLSearchParams(location.search), el = document.getElementById("time");
+const num = (k, d) => q.has(k) ? Math.max(0, Number(q.get(k)) || 0) : d;
+const total = (num("min", 5) * 60 + num("sec", 0)) * 1000;
+if (/^[0-9a-f]{6}$/i.test(q.get("color") || "")) el.style.color = "#" + q.get("color");
+let endAt = Date.now() + total, paused = null;
+const left = () => Math.max(0, paused ?? endAt - Date.now());
+function tick(){
+  const s = Math.ceil(left()/1000), pad = n => String(n).padStart(2,"0"), h = Math.floor(s/3600);
+  el.textContent = (h ? h+":" : "") + pad(Math.floor(s%3600/60)) + ":" + pad(s%60);
+}
+addEventListener("ytobsCountdown", e => {
+  const a = e.detail.action;
+  if (a === "reset") { endAt = Date.now() + total; paused = null; }
+  if (a === "toggle") { if (paused === null) paused = left(); else { endAt = Date.now() + paused; paused = null; } }
+  if (a === "plus" || a === "minus") {
+    const v = Math.max(0, left() + (a === "plus" ? 60e3 : -60e3));
+    if (paused !== null) paused = v; else endAt = Date.now() + v;
+  }
+  tick();
+});
+tick(); setInterval(tick, 200);
+</script>
+</body>
+</html>

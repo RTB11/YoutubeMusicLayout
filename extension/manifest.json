@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube → OBS (chọn tab phát nhạc)",
+  "version": "2.0",
+  "description": "Gửi bài đang phát ở tab YouTube bạn chọn sang OBS",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*", "https://music.youtube.com/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Mở trang cài đặt" },
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"], "js": ["youtube-main.js"], "world": "MAIN" },
+    { "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"], "js": ["youtube-relay.js"] },
+    { "matches": ["https://rtb11.github.io/*"], "js": ["site-bridge.js"] }
+  ]
+}
