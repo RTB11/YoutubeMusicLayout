@@ -160,8 +160,21 @@ function setFrame(id, url){
 }
 function preview(){
   setFrame("musicPreview", link("overlay.html", { ...musicQuery(), demo:"1" }));
-  setFrame("clockPreview", link("countdown.html", clockQuery()));
+  updateClock();
 }
+// Đồng hồ xem trước: chỉ tải một lần, sau đó gửi kiểu mới vào để không bị giật
+let clockQueued = false;
+function updateClock(){
+  const frame = $("clockPreview");
+  if (!frame.dataset.url) return setFrame("clockPreview", link("countdown.html", clockQuery()));
+  if (clockQueued) return;
+  clockQueued = true;
+  requestAnimationFrame(() => {
+    clockQueued = false;
+    frame.contentWindow.postMessage({ type:"clock-style", query:clockQuery() }, location.origin);
+  });
+}
+$("clockPreview").addEventListener("load", () => { if ($("clockPreview").dataset.url) updateClock(); });
 function fit(){
   for (const [box, frame] of [["musicBox","musicPreview"],["clockBox","clockPreview"]]) {
     const f = $(frame), k = Math.min(1, $(box).clientWidth / f.width);

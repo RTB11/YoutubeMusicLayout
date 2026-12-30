@@ -15,35 +15,47 @@ body{display:flex;align-items:center;justify-content:center}
 <body>
 <div id="time"></div>
 <script>
-const q = new URLSearchParams(location.search), el = document.getElementById("time");
-const num = (k, d, min, max) => { const v = q.has(k) ? Number(q.get(k)) : d; return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
-const hex = (k, d) => /^[0-9a-f]{6}$/i.test(q.get(k) || "") ? "#" + q.get(k) : d;
-const total = (num("min", 5, 0, 6000) * 60 + num("sec", 0, 0, 59)) * 1000;
+const el = document.getElementById("time"), loaded = new Set();
+let total = -1, tilt = "";
 
-// Kiểu chữ
-const size = num("size", 100, 30, 170) / 100;
-el.style.fontSize = `min(${22 * size}vw, ${70 * size}vh)`;
-el.style.fontWeight = num("weight", 800, 100, 900);
-el.style.letterSpacing = num("ls", 0, -5, 30) / 100 + "em";
-el.style.color = hex("color", "#ffffff");
-const outline = num("ow", 0, 0, 20);
-if (outline) el.style.webkitTextStroke = `${outline / 100}em ${hex("oc", "#000000")}`;
-const shadow = num("sh", 70, 0, 100) / 100;
-el.style.textShadow = shadow ? `0 0 ${.08 + shadow * .04}em rgba(0,0,0,${shadow})` : "none";
-// Góc nghiêng 3D
-const tilt = `perspective(900px) rotateX(${num("rx", 0, -60, 60)}deg) rotateY(${num("ry", 0, -60, 60)}deg) rotateZ(${num("rz", 0, -180, 180)}deg)`;
+// Áp dụng kiểu chữ từ đường link; trang cài đặt gọi lại hàm này khi bạn đang chỉnh
+function apply(q){
+  const num = (k, d, min, max) => { const v = q.has(k) ? Number(q.get(k)) : d; return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
+  const hex = (k, d) => /^[0-9a-f]{6}$/i.test(q.get(k) || "") ? "#" + q.get(k) : d;
 
-const font = q.get("font") || "";
-if (/^[A-Za-z0-9 ]{1,40}$/.test(font)) {
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(font)}:400,700,900`;
-  css.onload = () => document.fonts.load(`${el.style.fontWeight} 100px "${font}"`).then(layout, layout);
-  document.head.append(css);
-  el.style.fontFamily = `"${font}", "Segoe UI", sans-serif`;
+  const size = num("size", 100, 30, 170) / 100;
+  el.style.fontSize = `min(${22 * size}vw, ${70 * size}vh)`;
+  el.style.fontWeight = num("weight", 800, 100, 900);
+  el.style.letterSpacing = num("ls", 0, -5, 30) / 100 + "em";
+  el.style.color = hex("color", "#ffffff");
+  const outline = num("ow", 0, 0, 20);
+  el.style.webkitTextStroke = outline ? `${outline / 100}em ${hex("oc", "#000000")}` : "0 transparent";
+  const shadow = num("sh", 70, 0, 100) / 100;
+  el.style.textShadow = shadow ? `0 0 ${.08 + shadow * .04}em rgba(0,0,0,${shadow})` : "none";
+  // Góc nghiêng 3D
+  tilt = `perspective(900px) rotateX(${num("rx", 0, -60, 60)}deg) rotateY(${num("ry", 0, -60, 60)}deg) rotateZ(${num("rz", 0, -180, 180)}deg)`;
+
+  const font = /^[A-Za-z0-9 ]{1,40}$/.test(q.get("font") || "") ? q.get("font") : "";
+  el.style.fontFamily = font ? `"${font}", "Segoe UI", sans-serif` : "";
+  if (font && !loaded.has(font)) {
+    loaded.add(font);
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(font)}:400,700,900`;
+    css.onload = () => document.fonts.load(`${el.style.fontWeight} 100px "${font}"`).then(layout, layout);
+    css.onerror = () => { loaded.delete(font); css.remove(); };
+    document.head.append(css);
+  } else if (font) {
+    document.fonts.load(`${el.style.fontWeight} 100px "${font}"`).then(layout, layout);
+  }
+
+  // Chỉ đếm lại khi thời gian thay đổi, chỉnh kiểu chữ thì đồng hồ vẫn chạy tiếp
+  const next = (num("min", 5, 0, 6000) * 60 + num("sec", 0, 0, 59)) * 1000;
+  if (next !== total) { total = next; endAt = Date.now() + total; paused = null; }
+  if (text) { layout(); tick(); }
 }
 
-let endAt = Date.now() + total, paused = null, text = "", digitWidth = 0;
+let endAt = 0, paused = null, text = "", digitWidth = 0;
 const left = () => Math.max(0, paused ?? endAt - Date.now());
 function draw(value){
   el.textContent = "";
@@ -90,6 +102,10 @@ addEventListener("ytobsCountdown", e => {
   }
   tick();
 });
+addEventListener("message", e => {
+  if (e.source === parent && e.origin === location.origin && e.data?.type === "clock-style") apply(new URLSearchParams(e.data.query));
+});
+apply(new URLSearchParams(location.search));
 tick(); setInterval(tick, 200);
 </script>
 </body>
