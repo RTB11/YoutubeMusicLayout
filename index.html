@@ -137,10 +137,11 @@ for (const id of FIELDS) {
   });
 }
 readouts();
-const musicQuery = () => ({ c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0",
+const VERSION = "4";
+const musicQuery = () => ({ v:VERSION, c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0",
   disc:$("disc").checked ? "1" : "0", wide:$("wide").checked ? "1" : "0" });
 const clockQuery = () => {
-  const query = { min:$("min").value || "0", sec:$("sec").value || "0" };
+  const query = { v:VERSION, min:$("min").value || "0", sec:$("sec").value || "0" };
   for (const id of ["color","oc"]) query[id] = $(id).value.slice(1);
   for (const id of ["weight","size","ls","rx","ry","rz","ow","sh"]) query[id] = $(id).value;
   const font = $("custom").value.trim() || $("font").value;
@@ -158,23 +159,21 @@ function setFrame(id, url){
   frame.dataset.url = url;
   frame.contentWindow.location.replace(url);
 }
+// Khung xem trước chỉ tải một lần, sau đó gửi kiểu mới vào để đổi trực tiếp
+const PREVIEWS = [
+  { id:"musicPreview", page:"overlay.html", type:"music-style", query:() => ({ ...musicQuery(), demo:"1" }) },
+  { id:"clockPreview", page:"countdown.html", type:"clock-style", query:() => clockQuery() }
+];
+function send(p){
+  $(p.id).contentWindow.postMessage({ type:p.type, query:p.query() }, location.origin);
+}
 function preview(){
-  setFrame("musicPreview", link("overlay.html", { ...musicQuery(), demo:"1" }));
-  updateClock();
+  for (const p of PREVIEWS) {
+    if ($(p.id).dataset.url) send(p);
+    else setFrame(p.id, link(p.page, p.query()));
+  }
 }
-// Đồng hồ xem trước: chỉ tải một lần, sau đó gửi kiểu mới vào để không bị giật
-let clockQueued = false;
-function updateClock(){
-  const frame = $("clockPreview");
-  if (!frame.dataset.url) return setFrame("clockPreview", link("countdown.html", clockQuery()));
-  if (clockQueued) return;
-  clockQueued = true;
-  requestAnimationFrame(() => {
-    clockQueued = false;
-    frame.contentWindow.postMessage({ type:"clock-style", query:clockQuery() }, location.origin);
-  });
-}
-$("clockPreview").addEventListener("load", () => { if ($("clockPreview").dataset.url) updateClock(); });
+for (const p of PREVIEWS) $(p.id).addEventListener("load", () => { if ($(p.id).dataset.url) send(p); });
 function fit(){
   for (const [box, frame] of [["musicBox","musicPreview"],["clockBox","clockPreview"]]) {
     const f = $(frame), k = Math.min(1, $(box).clientWidth / f.width);

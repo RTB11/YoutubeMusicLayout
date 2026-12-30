@@ -16,7 +16,28 @@ body{display:flex;align-items:center;justify-content:center}
 <div id="time"></div>
 <script>
 const el = document.getElementById("time"), loaded = new Set();
-let total = -1, tilt = "";
+let total = -1, tilt = "", wanted = "";
+const fonts = new Map();   // tên phông -> lời hứa "đã tải xong"
+
+function loadFont(name){
+  if (!fonts.has(name)) fonts.set(name, new Promise((resolve, reject) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(name)}:400,700,900&display=swap`;
+    css.onload = () => Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 100px "${name}"`, "0123456789:"))).then(resolve, reject);
+    css.onerror = () => { fonts.delete(name); css.remove(); reject(); };
+    document.head.append(css);
+  }));
+  return fonts.get(name);
+}
+function useFont(name){
+  const set = () => {
+    if (name !== wanted) return;   // bạn đã chọn phông khác trong lúc chờ
+    el.style.fontFamily = name ? `"${name}", "Segoe UI", sans-serif` : "";
+    if (text) layout();
+  };
+  name ? loadFont(name).then(set, () => {}) : set();
+}
 
 // Áp dụng kiểu chữ từ đường link; trang cài đặt gọi lại hàm này khi bạn đang chỉnh
 function apply(q){
@@ -35,19 +56,8 @@ function apply(q){
   // Góc nghiêng 3D
   tilt = `perspective(900px) rotateX(${num("rx", 0, -60, 60)}deg) rotateY(${num("ry", 0, -60, 60)}deg) rotateZ(${num("rz", 0, -180, 180)}deg)`;
 
-  const font = /^[A-Za-z0-9 ]{1,40}$/.test(q.get("font") || "") ? q.get("font") : "";
-  el.style.fontFamily = font ? `"${font}", "Segoe UI", sans-serif` : "";
-  if (font && !loaded.has(font)) {
-    loaded.add(font);
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(font)}:400,700,900`;
-    css.onload = () => document.fonts.load(`${el.style.fontWeight} 100px "${font}"`).then(layout, layout);
-    css.onerror = () => { loaded.delete(font); css.remove(); };
-    document.head.append(css);
-  } else if (font) {
-    document.fonts.load(`${el.style.fontWeight} 100px "${font}"`).then(layout, layout);
-  }
+  wanted = /^[A-Za-z0-9 ]{1,40}$/.test(q.get("font") || "") ? q.get("font") : "";
+  useFont(wanted);
 
   // Chỉ đếm lại khi thời gian thay đổi, chỉnh kiểu chữ thì đồng hồ vẫn chạy tiếp
   const next = (num("min", 5, 0, 6000) * 60 + num("sec", 0, 0, 59)) * 1000;

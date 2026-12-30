@@ -70,15 +70,23 @@ body{display:flex;align-items:center;justify-content:center}
 <script>
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search), root = document.documentElement.style;
-const hex = v => /^[0-9a-f]{6}$/i.test(v || "");
-const num = (k, d, max) => q.has(k) ? Math.min(max, Math.max(0, Number(q.get(k)) || 0)) : d;
-if (hex(q.get("c"))) root.setProperty("--accent", "#" + q.get("c"));
-if (hex(q.get("bg"))) root.setProperty("--bg", q.get("bg").match(/../g).map(x => parseInt(x, 16)).join(","));
-root.setProperty("--alpha", num("a", 92, 100) / 100);
-root.setProperty("--radius", num("r", 22, 40) + "px");
-document.body.classList.toggle("nobuttons", q.get("btn") === "0");
-document.body.classList.toggle("nodisc", q.get("disc") === "0");
-document.body.classList.toggle("wide", q.get("wide") === "1");
+function applyStyle(q){
+  const hex = v => /^[0-9a-f]{6}$/i.test(v || "");
+  const num = (k, d, max) => q.has(k) ? Math.min(max, Math.max(0, Number(q.get(k)) || 0)) : d;
+  if (hex(q.get("c"))) root.setProperty("--accent", "#" + q.get("c"));
+  if (hex(q.get("bg"))) root.setProperty("--bg", q.get("bg").match(/../g).map(x => parseInt(x, 16)).join(","));
+  root.setProperty("--alpha", num("a", 92, 100) / 100);
+  root.setProperty("--radius", num("r", 22, 40) + "px");
+  document.body.classList.toggle("nobuttons", q.get("btn") === "0");
+  document.body.classList.toggle("nodisc", q.get("disc") === "0");
+  document.body.classList.toggle("wide", q.get("wide") === "1");
+}
+applyStyle(q);
+addEventListener("message", e => {
+  if (e.source !== parent || e.origin !== location.origin || e.data?.type !== "music-style") return;
+  applyStyle(new URLSearchParams(e.data.query));
+  setTitle($("title").firstElementChild.textContent);   // bề rộng đổi thì tính lại chữ chạy
+});
 
 let song = null, received = 0;
 const fmt = s => {
