@@ -39,14 +39,14 @@ button.alt{background:#34324f}
   <h1>🎵 Cài đặt Stream</h1>
 
   <section>
-    <h2>1. Tiện ích chọn tab YouTube</h2>
+    <h2>1. Tiện ích chọn tab nhạc</h2>
     <div id="extStatus" class="status">Đang tìm tiện ích...</div>
     <div id="install">
       <ol>
         <li><a href="extension.zip" download>Tải extension.zip</a> rồi giải nén vào một thư mục cố định</li>
         <li>Mở <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), bật <b>Developer mode</b></li>
         <li>Bấm <b>Load unpacked</b>, chọn thư mục <code>extension</code> vừa giải nén</li>
-        <li>Tải lại (F5) trang này và các tab YouTube</li>
+        <li>Tải lại (F5) trang này và các tab YouTube / Spotify</li>
       </ol>
     </div>
   </section>
@@ -61,7 +61,7 @@ button.alt{background:#34324f}
   </section>
 
   <section>
-    <h2>3. Chọn cửa sổ / tab YouTube phát nhạc</h2>
+    <h2>3. Chọn cửa sổ / tab phát nhạc (YouTube, YouTube Music, Spotify Web)</h2>
     <div id="tabs">Cần cài tiện ích trước.</div>
   </section>
 
@@ -149,15 +149,15 @@ function drawTabs(state){
   if (key === lastList) return;
   lastList = key;
   const box = $("tabs");
-  box.textContent = state.tabs.length ? "" : "Chưa có tab YouTube nào đang mở.";
+  box.textContent = state.tabs.length ? "" : "Chưa có tab YouTube, YouTube Music hoặc Spotify Web nào đang mở.";
   for (const t of state.tabs) {
     const row = document.createElement("div"), img = document.createElement("img"), info = document.createElement("div");
     row.className = "tab" + (t.tabId === state.selected ? " selected" : "");
-    if (t.video) img.src = `https://i.ytimg.com/vi/${encodeURIComponent(t.video.id)}/mqdefault.jpg`;
+    if (t.video) img.src = t.video.art || `https://i.ytimg.com/vi/${encodeURIComponent(t.video.id)}/mqdefault.jpg`;
     img.alt = "";
     const title = document.createElement("b"), note = document.createElement("small");
     title.textContent = t.video?.title || t.title;
-    note.textContent = `Cửa sổ ${t.window} · ` + (t.video ? (t.video.playing ? "đang phát" : "đang dừng") : "chưa đọc được (mở một video, hoặc F5 tab này)");
+    note.textContent = `${t.service ? t.service + " · " : ""}Cửa sổ ${t.window} · ` + (t.video ? (t.video.playing ? "đang phát" : "đang dừng") : "chưa đọc được (bật một bài, hoặc F5 tab này)");
     info.append(title, note);
     const show = document.createElement("button"), pick = document.createElement("button");
     show.className = "alt"; show.textContent = "Xem";
@@ -171,8 +171,9 @@ function drawTabs(state){
 async function refresh(){
   try {
     const s = await ask({ type:"state" }, 2000);
-    say("extStatus", "✓ Đã cài tiện ích", true);
-    $("install").hidden = true;
+    const old = !s.version;   // bản 2.0 chưa gửi số phiên bản
+    say("extStatus", old ? "Tiện ích đang là bản cũ, chưa đọc được Spotify. Tải bản mới, ghi đè thư mục cũ rồi bấm nút làm mới trong chrome://extensions." : `✓ Đã cài tiện ích bản ${s.version}`, !old);
+    $("install").hidden = !old;
     say("obsStatus", s.obsStatus + (s.hasPassword && s.obsStatus !== "Đã kết nối" ? " (đã lưu mật khẩu)" : ""), s.obsStatus === "Đã kết nối");
     if (document.activeElement !== $("port")) $("port").value = s.port;
     drawTabs(s);

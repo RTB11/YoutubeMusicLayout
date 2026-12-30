@@ -1,5 +1,6 @@
 const SITE = "https://rtb11.github.io/YoutubeMusicLayout/";
-const YOUTUBE = ["https://www.youtube.com/*", "https://music.youtube.com/*"];
+const PLAYERS = ["https://www.youtube.com/*", "https://music.youtube.com/*", "https://open.spotify.com/*"];
+const SERVICES = { "www.youtube.com": "YouTube", "music.youtube.com": "YouTube Music", "open.spotify.com": "Spotify" };
 const SOURCES = {
   music: { name: "Khung nhạc YouTube", page: "overlay.html", width: 720, height: 220, restart: false },
   countdown: { name: "Đồng hồ đếm ngược", page: "countdown.html", width: 800, height: 300, restart: true }
@@ -74,10 +75,10 @@ async function push(data) {
 }
 
 async function listTabs() {
-  const tabs = await chrome.tabs.query({ url: YOUTUBE });
+  const tabs = await chrome.tabs.query({ url: PLAYERS });
   const windows = [...new Set(tabs.map(t => t.windowId))];
   return tabs.map(t => ({
-    tabId: t.id, window: windows.indexOf(t.windowId) + 1,
+    tabId: t.id, window: windows.indexOf(t.windowId) + 1, service: SERVICES[new URL(t.url).hostname] || "",
     title: t.title, audible: t.audible, video: videos.get(t.id) || null
   }));
 }
@@ -98,7 +99,7 @@ async function handle(message, sender) {
     const { selected = null } = await chrome.storage.session.get("selected");
     const { password, port = 4455 } = await chrome.storage.local.get(["password", "port"]);
     if (password && !ws && Date.now() - lastFail > 5000) await connect().catch(() => {});
-    return { tabs: await listTabs(), selected, obsStatus, port, hasPassword: !!password };
+    return { version: chrome.runtime.getManifest().version, tabs: await listTabs(), selected, obsStatus, port, hasPassword: !!password };
   }
   if (message.type === "select") {
     await chrome.storage.session.set({ selected: message.tabId });

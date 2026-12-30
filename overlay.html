@@ -55,7 +55,7 @@ body{display:flex;align-items:center;justify-content:center}
     <div id="cover">♪</div>
   </div>
   <div id="info">
-    <div><div id="title"><span>Chưa có nhạc</span></div><div id="author">Chọn tab YouTube trên trang cài đặt</div></div>
+    <div><div id="title"><span>Chưa có nhạc</span></div><div id="author">Chọn tab nhạc trên trang cài đặt</div></div>
     <div><div id="bar"><div id="fill"></div></div><div id="times"><span id="now">0:00</span><span id="dur">0:00</span></div></div>
     <div id="buttons">
       <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg>
@@ -94,9 +94,11 @@ function setTitle(text){
   if (extra > 0) { box.style.setProperty("--shift", -extra + "px"); box.classList.add("scroll"); }
 }
 function show(d){
-  if (!song || song.id !== d.id || song.title !== d.title) {
+  if (!song || song.id !== d.id || song.title !== d.title || song.art !== d.art) {
     $("cover").textContent = "";
-    const thumb = `url("https://i.ytimg.com/vi/${encodeURIComponent(d.id)}/mqdefault.jpg")`;
+    // Spotify gửi sẵn link ảnh bìa, YouTube thì lấy theo mã video
+    const art = /^https:\/\/[^"'\\\s()]+$/.test(d.art || "") ? d.art : `https://i.ytimg.com/vi/${encodeURIComponent(d.id)}/mqdefault.jpg`;
+    const thumb = `url("${art}")`;
     $("cover").style.backgroundImage = $("label").style.backgroundImage = thumb;
     document.body.classList.add("photo");
     setTitle(d.title);
@@ -124,7 +126,7 @@ function clearSong(){
 addEventListener("ytobsNowPlaying", e => e.detail.clear ? clearSong() : show(e.detail));
 setInterval(render, 250);
 if (q.get("demo") === "1") {
-  setTitle("Tên bài hát sẽ hiện ở đây"); $("author").textContent = "Tên kênh YouTube";
+  setTitle("Tên bài hát sẽ hiện ở đây"); $("author").textContent = "Tên ca sĩ / kênh";
   $("now").textContent = "1:24"; $("dur").textContent = "4:05"; $("fill").style.width = "34%";
   document.body.classList.add("playing");
 }
