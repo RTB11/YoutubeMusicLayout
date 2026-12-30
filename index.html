@@ -72,7 +72,9 @@ button.alt{background:#34324f}
     <label>Màu nền<input id="bg" type="color" value="#12121c"></label>
     <label>Độ đậm nền<input id="a" type="range" min="0" max="100" value="92"></label>
     <label>Bo góc<input id="r" type="range" min="0" max="40" value="22"></label>
-    <label><input id="btn" type="checkbox" checked> Hiện các nút</label><br>
+    <label><input id="btn" type="checkbox" checked> Hiện các nút</label>
+    <label><input id="disc" type="checkbox" checked> Đĩa than xoay</label>
+    <label><input id="wide" type="checkbox"> Ảnh ngang 16:9</label><br>
     <button id="addMusic">Đưa vào OBS / Cập nhật</button><button id="copyMusic" class="alt">Sao chép link</button>
     <div id="musicStatus" class="status"></div>
   </section>
@@ -109,7 +111,7 @@ addEventListener("message", e => {
 });
 
 // Lưu các cài đặt giao diện
-const FIELDS = ["c","bg","a","r","btn","min","sec","color"];
+const FIELDS = ["c","bg","a","r","btn","disc","wide","min","sec","color"];
 for (const id of FIELDS) {
   const el = $(id), box = el.type === "checkbox";
   try { const old = localStorage.getItem("ytobs-" + id); if (old !== null) box ? el.checked = old === "1" : el.value = old; } catch(e){}
@@ -118,7 +120,8 @@ for (const id of FIELDS) {
     preview();
   });
 }
-const musicQuery = () => ({ c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0" });
+const musicQuery = () => ({ c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0",
+  disc:$("disc").checked ? "1" : "0", wide:$("wide").checked ? "1" : "0" });
 const clockQuery = () => ({ min:$("min").value || "0", sec:$("sec").value || "0", color:$("color").value.slice(1) });
 const link = (page, query) => new URL(page + "?" + new URLSearchParams(query), location.href).href;
 function setFrame(id, url){

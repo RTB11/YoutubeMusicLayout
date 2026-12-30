@@ -9,7 +9,29 @@
 html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;font-family:"Segoe UI",Roboto,Arial,sans-serif}
 body{display:flex;align-items:center;justify-content:center}
 #card{flex:none;width:700px;height:200px;display:flex;gap:20px;padding:20px;border-radius:var(--radius);background:rgba(var(--bg),var(--alpha))}
-#cover{width:284px;height:160px;border-radius:calc(var(--radius) * .6);background:#2b2b3d center/cover;display:flex;align-items:center;justify-content:center;font-size:56px;flex:none}
+#art{position:relative;width:244px;height:160px;flex:none}
+#cover{position:relative;z-index:1;width:160px;height:160px;border-radius:calc(var(--radius) * .4);background:#2b2b3d center/cover;display:flex;align-items:center;justify-content:center;font-size:56px;box-shadow:4px 0 12px rgba(0,0,0,.45)}
+/* đĩa than: lớp ngoài trượt ra, lớp trong xoay */
+#disc{position:absolute;top:4px;left:4px;width:152px;height:152px;border-radius:50%;transition:transform .8s ease;transform:translateX(44px)}
+.playing #disc{transform:translateX(88px)}
+#spin{width:100%;height:100%;border-radius:50%;background:repeating-radial-gradient(circle,#0b0b0d 0 2px,#222227 3px,#0b0b0d 4px);animation:spin 3s linear infinite;animation-play-state:paused;position:relative}
+.playing #spin{animation-play-state:running}
+#label{position:absolute;inset:45px;border-radius:50%;background:var(--accent) center/cover}
+#label::before{content:"";position:absolute;width:6px;height:18px;border-radius:3px;background:#fff;opacity:.8;left:28px;top:5px}
+#label::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#ddd}
+.photo #label::before{display:none}
+/* vệt sáng đứng yên để đĩa trông bóng */
+#shine{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 30deg,rgba(255,255,255,.16) 60deg,transparent 95deg 210deg,rgba(255,255,255,.13) 240deg,transparent 275deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nodisc #disc{display:none}
+.nodisc #art{width:160px}
+.wide #art{width:300px}
+.wide #cover{width:240px;height:135px;margin-top:12px}
+.wide #disc{left:84px}
+.wide #disc{transform:translateX(20px)}
+.wide.playing #disc{transform:translateX(64px)}
+.wide.nodisc #art{width:284px}
+.wide.nodisc #cover{width:284px;height:160px;margin-top:0}
 #info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 #title{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden}
 #title span{display:inline-block}
@@ -30,7 +52,10 @@ body{display:flex;align-items:center;justify-content:center}
 </head>
 <body>
 <div id="card">
-  <div id="cover">♪</div>
+  <div id="art">
+    <div id="disc"><div id="spin"><div id="label"></div></div><div id="shine"></div></div>
+    <div id="cover">♪</div>
+  </div>
   <div id="info">
     <div><div id="title"><span>Chưa có nhạc</span></div><div id="author">Chọn tab YouTube trên trang cài đặt</div></div>
     <div><div id="bar"><div id="fill"></div></div><div id="times"><span id="now">0:00</span><span id="dur">0:00</span></div></div>
@@ -54,6 +79,8 @@ if (hex(q.get("bg"))) root.setProperty("--bg", q.get("bg").match(/../g).map(x =>
 root.setProperty("--alpha", num("a", 92, 100) / 100);
 root.setProperty("--radius", num("r", 22, 40) + "px");
 document.body.classList.toggle("nobuttons", q.get("btn") === "0");
+document.body.classList.toggle("nodisc", q.get("disc") === "0");
+document.body.classList.toggle("wide", q.get("wide") === "1");
 
 let song = null, received = 0;
 const fmt = s => {
@@ -71,7 +98,9 @@ function setTitle(text){
 function show(d){
   if (!song || song.id !== d.id || song.title !== d.title) {
     $("cover").textContent = "";
-    $("cover").style.backgroundImage = `url("https://i.ytimg.com/vi/${encodeURIComponent(d.id)}/mqdefault.jpg")`;
+    const thumb = `url("https://i.ytimg.com/vi/${encodeURIComponent(d.id)}/mqdefault.jpg")`;
+    $("cover").style.backgroundImage = $("label").style.backgroundImage = thumb;
+    document.body.classList.add("photo");
     setTitle(d.title);
     $("author").textContent = d.author;
   }
@@ -89,7 +118,8 @@ function render(){
 function clearSong(){
   song = null;
   document.body.classList.remove("playing");
-  $("cover").style.backgroundImage = ""; $("cover").textContent = "♪";
+  $("cover").style.backgroundImage = $("label").style.backgroundImage = ""; $("cover").textContent = "♪";
+  document.body.classList.remove("photo");
   setTitle("Chưa có nhạc"); $("author").textContent = "";
   $("now").textContent = $("dur").textContent = "0:00"; $("fill").style.width = "0";
 }
@@ -98,6 +128,7 @@ setInterval(render, 250);
 if (q.get("demo") === "1") {
   setTitle("Tên bài hát sẽ hiện ở đây"); $("author").textContent = "Tên kênh YouTube";
   $("now").textContent = "1:24"; $("dur").textContent = "4:05"; $("fill").style.width = "34%";
+  document.body.classList.add("playing");
 }
 </script>
 </body>
