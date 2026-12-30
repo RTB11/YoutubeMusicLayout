@@ -25,7 +25,7 @@ Bộ công cụ cho OBS gồm **khung máy phát nhạc** (ảnh bìa, đĩa tha
 - Đĩa than trượt ra và xoay khi nhạc chạy, đứng lại khi tạm dừng
 - Chọn đúng **một tab** làm nguồn nhạc, các tab khác bị bỏ qua
 - Đổi màu, độ đậm nền, bo góc, ẩn nút, ẩn đĩa, ảnh vuông hoặc 16:9
-- Đồng hồ đếm ngược nền trong suốt, điều khiển được từ trang web
+- Đồng hồ đếm ngược nền trong suốt: chọn phông, cỡ chữ, nghiêng 3D, viền, bóng; điều khiển được từ trang web
 - Đưa thẳng vào OBS bằng một nút bấm
 
 ## Nguồn nhạc hỗ trợ
@@ -89,10 +89,25 @@ Các nút trên khung nhạc chỉ để trang trí.
 
 ## Đồng hồ đếm ngược
 
-Đặt phút, giây và màu ở mục **Đồng hồ đếm ngược**, rồi bấm **Đưa vào OBS / Cập nhật**. Kích thước là 800 × 300.
+Đặt thời gian và kiểu chữ ở mục **Đồng hồ đếm ngược**, rồi bấm **Đưa vào OBS / Cập nhật**. Kích thước là 800 × 300.
 
 - Đồng hồ **đếm lại từ đầu** mỗi khi bạn chuyển sang scene chứa nó.
 - Các nút tạm dừng, đếm lại, ±1 phút chỉ có tác dụng khi đồng hồ đang hiển thị.
+
+| Tham số | Ý nghĩa | Mặc định |
+|---|---|---|
+| `min`, `sec` | Thời gian đếm | `5`, `0` |
+| `color` | Màu chữ (mã hex, không có `#`) | `ffffff` |
+| `font` | Tên một phông trên Google Fonts | phông hệ thống |
+| `weight` | Độ đậm, 100–900 | `800` |
+| `size` | Cỡ chữ (%), 30–170 | `100` |
+| `ls` | Giãn chữ (phần trăm cỡ chữ), -5–30 | `0` |
+| `rx`, `ry` | Nghiêng theo trục X, Y (độ), -60–60 | `0` |
+| `rz` | Xoay (độ), -180–180 | `0` |
+| `ow`, `oc` | Độ dày và màu viền | `0`, `000000` |
+| `sh` | Độ đậm bóng đổ, 0–100 | `70` |
+
+Đồng hồ tự thu nhỏ nếu cỡ chữ hoặc góc nghiêng làm nó vượt khỏi khung.
 
 ## Nguyên lý hoạt động
 

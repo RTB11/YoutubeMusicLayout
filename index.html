@@ -17,6 +17,7 @@ label{display:inline-block;margin:0 16px 12px 0;vertical-align:bottom}
 input[type=password],input[type=number]{display:block;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #444262;background:#100f1c;color:#fff;font:inherit}
 input[type=number]{width:110px}
 input[type=password]{width:260px}
+input[type=text],select{display:block;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #444262;background:#100f1c;color:#fff;font:inherit;width:190px}
 input[type=color]{display:block;margin-top:4px;width:60px;height:36px}
 input[type=range]{display:block;width:170px}
 button{padding:9px 15px;border:0;border-radius:8px;background:#e11d48;color:#fff;font:inherit;font-weight:700;cursor:pointer;margin:0 8px 8px 0}
@@ -85,6 +86,18 @@ button.alt{background:#34324f}
     <label>Phút<input id="min" type="number" min="0" value="5"></label>
     <label>Giây<input id="sec" type="number" min="0" max="59" value="0"></label>
     <label>Màu chữ<input id="color" type="color" value="#ffffff"></label><br>
+    <label>Phông chữ<select id="font"><option value="">Mặc định</option><option>Bebas Neue</option><option>Oswald</option><option>Anton</option><option>Montserrat</option><option>Orbitron</option><option>Rajdhani</option><option>Roboto Mono</option><option>Share Tech Mono</option><option>Press Start 2P</option><option>Pacifico</option><option>Lobster</option><option>Dancing Script</option></select></label>
+    <label>Hoặc gõ tên Google Font<input id="custom" type="text" placeholder="vd: Teko"></label>
+    <label>Độ đậm<select id="weight"><option value="400">Thường</option><option value="700">Đậm</option><option value="800" selected>Rất đậm</option></select></label><br>
+    <label>Cỡ chữ: <output id="sizeOut"></output><input id="size" type="range" min="30" max="170" value="100" data-unit="%"></label>
+    <label>Giãn chữ: <output id="lsOut"></output><input id="ls" type="range" min="-5" max="30" value="0" data-unit=""></label>
+    <label>Nghiêng trục X: <output id="rxOut"></output><input id="rx" type="range" min="-60" max="60" value="0" data-unit="°"></label>
+    <label>Nghiêng trục Y: <output id="ryOut"></output><input id="ry" type="range" min="-60" max="60" value="0" data-unit="°"></label>
+    <label>Xoay: <output id="rzOut"></output><input id="rz" type="range" min="-180" max="180" value="0" data-unit="°"></label>
+    <label>Độ dày viền: <output id="owOut"></output><input id="ow" type="range" min="0" max="20" value="0" data-unit=""></label>
+    <label>Màu viền<input id="oc" type="color" value="#000000"></label>
+    <label>Bóng đổ: <output id="shOut"></output><input id="sh" type="range" min="0" max="100" value="70" data-unit="%"></label>
+    <br><button id="resetClock" class="alt">Đặt lại kiểu chữ</button><br>
     <button id="addClock">Đưa vào OBS / Cập nhật</button><button id="copyClock" class="alt">Sao chép link</button><br>
     <button class="alt" data-cmd="toggle">⏯ Tạm dừng / chạy</button><button class="alt" data-cmd="reset">↺ Đếm lại</button><button class="alt" data-cmd="plus">+1 phút</button><button class="alt" data-cmd="minus">−1 phút</button>
     <div><small>Các nút điều khiển chỉ có tác dụng khi scene chứa đồng hồ đang hiển thị. Chuyển sang scene đó thì đồng hồ đếm lại từ đầu.</small></div>
@@ -111,18 +124,33 @@ addEventListener("message", e => {
 });
 
 // Lưu các cài đặt giao diện
-const FIELDS = ["c","bg","a","r","btn","disc","wide","min","sec","color"];
+const STYLE = ["color","font","custom","weight","size","ls","rx","ry","rz","ow","oc","sh"];
+const FIELDS = ["c","bg","a","r","btn","disc","wide","min","sec",...STYLE];
+const defaults = Object.fromEntries(STYLE.map(id => [id, $(id).value]));
+const readouts = () => { for (const id of STYLE) { const out = $(id + "Out"); if (out) out.textContent = $(id).value + $(id).dataset.unit; } };
 for (const id of FIELDS) {
   const el = $(id), box = el.type === "checkbox";
   try { const old = localStorage.getItem("ytobs-" + id); if (old !== null) box ? el.checked = old === "1" : el.value = old; } catch(e){}
   el.addEventListener("input", () => {
     try { localStorage.setItem("ytobs-" + id, box ? (el.checked ? "1" : "0") : el.value); } catch(e){}
-    preview();
+    readouts(); preview();
   });
 }
+readouts();
 const musicQuery = () => ({ c:$("c").value.slice(1), bg:$("bg").value.slice(1), a:$("a").value, r:$("r").value, btn:$("btn").checked ? "1" : "0",
   disc:$("disc").checked ? "1" : "0", wide:$("wide").checked ? "1" : "0" });
-const clockQuery = () => ({ min:$("min").value || "0", sec:$("sec").value || "0", color:$("color").value.slice(1) });
+const clockQuery = () => {
+  const query = { min:$("min").value || "0", sec:$("sec").value || "0" };
+  for (const id of ["color","oc"]) query[id] = $(id).value.slice(1);
+  for (const id of ["weight","size","ls","rx","ry","rz","ow","sh"]) query[id] = $(id).value;
+  const font = $("custom").value.trim() || $("font").value;
+  if (font) query.font = font;
+  return query;
+};
+$("resetClock").onclick = () => {
+  for (const id of STYLE) { $(id).value = defaults[id]; try { localStorage.removeItem("ytobs-" + id); } catch(e){} }
+  readouts(); preview();
+};
 const link = (page, query) => new URL(page + "?" + new URLSearchParams(query), location.href).href;
 function setFrame(id, url){
   const frame = $(id);
